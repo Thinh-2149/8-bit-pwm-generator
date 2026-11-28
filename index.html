@@ -1,8 +1,85 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>8-Bit PWM Generator | Digital Logic Lab</title><style>:root{--accent:#ffcd89}:root{color-scheme:dark;--text:#edf5f5;--soft:#abc0c6;--line:#293f47;--panel:#12232b;--bg:#09151b;font:16px/1.55 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#193540,transparent 48%),var(--bg);color:var(--text)}header,main,footer{width:min(100% - 2rem,72rem);margin:auto}header{padding:1rem 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:.75rem}a{color:var(--accent);text-underline-offset:.23em}h1,h2,p{margin:0}h1{font-size:clamp(2.15rem,6vw,4.9rem);line-height:1.02;letter-spacing:-.06em;margin:.6rem 0 .85rem;max-width:16ch}h2{font-size:1rem;letter-spacing:.02em;margin-bottom:.65rem}p{color:var(--soft)}.hero{padding:2.8rem 0 1.7rem}.mono,output,.chip{font-family:Consolas,ui-monospace,monospace}.eyebrow{color:var(--accent);font-size:.82rem}.bench{display:grid;grid-template-columns:minmax(15rem,1fr) minmax(0,2fr);gap:1rem;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);padding:clamp(.85rem,2.4vw,1.25rem);border-radius:.8rem;min-width:0}.stack{display:grid;gap:.72rem}.row{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}.row>*{min-width:0}button,select,input{font:inherit}button,select,input[type=text]{background:#0b1a21;border:1px solid #43616b;color:var(--text);border-radius:.44rem;padding:.48rem .65rem;min-height:2.65rem}button{cursor:pointer}button:hover{border-color:var(--accent)}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button.primary{background:var(--accent);color:#101e22;font-weight:700;border-color:var(--accent)}input[type=range]{width:100%;accent-color:var(--accent)}input[type=text]{width:100%}input[type=checkbox]{accent-color:var(--accent)}fieldset{border:0;padding:0;margin:0;min-width:0}legend{font-weight:650;margin-bottom:.35rem}label{color:var(--soft)}.readout{color:var(--accent);font-size:clamp(1.2rem,3.5vw,2.4rem);display:block;margin-bottom:.45rem;overflow-wrap:anywhere}.label{font-size:.86rem;color:var(--soft)}.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.42rem}.chip{display:grid;place-items:center;background:#0a1a21;border:1px solid var(--line);border-radius:.38rem;min-height:3rem;padding:.2rem;color:var(--soft);min-width:0}.chip.active{color:var(--accent);border-color:var(--accent)}.wave{background:repeating-linear-gradient(0deg,transparent 0 23px,#253a4390 23px 24px),#0a1920;border:1px solid var(--line);border-radius:.5rem;margin:.4rem 0}.wave svg{display:block;width:100%;min-height:5rem}.wave polyline{stroke:var(--accent);stroke-width:3;fill:none;vector-effect:non-scaling-stroke}.wave line{stroke:#a4b9c0;stroke-dasharray:4;vector-effect:non-scaling-stroke}.explain{border-left:2px solid var(--accent);padding:.25rem .65rem}.legend{display:flex;justify-content:space-between;gap:.3rem;font-size:.82rem;color:var(--soft)}.stream{display:flex;flex-wrap:wrap;gap:.3rem;min-height:2rem}.stream span{border:1px solid var(--line);border-radius:.24rem;padding:.12rem .32rem;font-family:Consolas,monospace}.stream .match{border-color:var(--accent);color:var(--accent);background:#17342f}footer{font-size:.86rem;padding:1.2rem 0 2rem;color:var(--soft)}[hidden]{display:none!important}@media(max-width:700px){.bench{grid-template-columns:1fr}.hero{padding-top:1.7rem}}</style></head>
-<body><header><strong>Digital Logic Lab</strong><a href="https://github.com/Thinh-2149/systemverilog-pwm-generator">SystemVerilog source</a></header><main><div class="hero"><p class="eyebrow mono">Sequential logic / SystemVerilog</p><h1>8-Bit PWM Generator</h1><p>Compare the live output of a 256-tick PWM period across the full duty range.</p></div><p id="status" role="status">Loading Icarus Verilog results…</p><div class="bench" id="bench" hidden><section class="panel stack" aria-label="Circuit controls"><h2>Controls</h2><label for="duty">Duty (high ticks of 256)</label><input id="duty" type="range" min="0" max="256" value="64"><div class="row"><button data-duty="0">0%</button><button data-duty="64">25%</button><button data-duty="128">50%</button><button data-duty="256">100%</button></div><label for="phase">Inspect phase (0–255)</label><input id="phase" type="range" min="0" max="255" value="0"></section><section class="panel stack" aria-label="Circuit output"><h2>PWM output over one complete period</h2><output id="readout" class="mono readout"></output><div id="wave" class="wave"></div><div class="legend"><span>Tick 0</span><span>Tick 128</span><span>Tick 255</span></div><p id="note" class="explain"></p></section></div></main><footer>Icarus Verilog verification · 65,792 phase/duty samples · <a href="https://github.com/Thinh-2149/systemverilog-pwm-generator/actions">Waveform and synthesis artifacts</a></footer><script>
-const by=id=>document.getElementById(id); let data;
-function chip(text,active){const el=document.createElement('span');el.className='chip'+(active?' active':'');el.textContent=text;return el;}
-function graph(id,values,max,cursor,label){const width=640,height=120,left=10,right=630,step=(right-left)/values.length;const y=value=>height-12-value*(height-24)/max;const points=[];values.forEach((value,i)=>{const x=left+i*step;points.push(x+','+y(value),(x+step)+','+y(value));});const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.setAttribute('role','img');svg.setAttribute('aria-label',label); const path=document.createElementNS(svg.namespaceURI,'polyline');path.setAttribute('points',points.join(' '));svg.append(path);if(cursor!==null){const line=document.createElementNS(svg.namespaceURI,'line'); const x=left+(cursor+.5)*step;line.setAttribute('x1',x);line.setAttribute('x2',x);line.setAttribute('y1',3);line.setAttribute('y2',height-3);svg.append(line);}by(id).replaceChildren(svg);}
-fetch('./vectors.json').then(response=>{if(!response.ok)throw new Error('Missing simulation results');return response.json();}).then(result=>{data=result;if(!Array.isArray(data)||data.length!==257)throw new Error('Invalid simulation data');(()=>{const render=()=>{const duty=Number(by('duty').value),phase=Number(by('phase').value), period=data[duty], high=period.split('1').length-1; by('readout').textContent=(100*high/256).toFixed(2)+'% · '+high+' high ticks'; const points=Array.from(period,Number); graph('wave',points,1,phase,'Simulated PWM pulse and selected phase'); by('note').textContent='Phase '+phase+' · pulse '+period[phase]+'. '+(period[phase]==='1'?'Phase is below the duty threshold.':'Phase has reached or passed the duty threshold.');}; by('duty').oninput=render; by('phase').oninput=render; for(const b of document.querySelectorAll('[data-duty]'))b.onclick=()=>{by('duty').value=b.dataset.duty;render();}; render();})();by('bench').hidden=false;by('status').hidden=true;}).catch(()=>{by('status').textContent='Could not load the RTL simulation data. Reload the page to try again.';});
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8-Bit PWM Generator · SystemVerilog Lab</title><style>*{box-sizing:border-box}html{scrollbar-gutter:stable}body{margin:0;background:#ebedf0;color:#1c232d;font:16px/1.5 'Segoe UI',system-ui,sans-serif}button,input,select{font:inherit;color:inherit}button,select,input:not([type=range]){border:1px solid currentColor;border-radius:6px;background:transparent;padding:.54rem .8rem;max-width:100%}button,select{cursor:pointer}button:disabled{opacity:.45;cursor:default}button:hover:not(:disabled){filter:brightness(1.18);box-shadow:0 0 0 2px currentColor inset}button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}input[type=range]{width:min(100%,320px);accent-color:var(--accent,#285caf)}:focus-visible{outline:3px solid #e09618;outline-offset:3px}a{color:inherit}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,4.5vw,4.6rem);line-height:1.02;letter-spacing:-.048em;text-wrap:balance}h2{font-size:1.18rem;line-height:1.25}small{font-size:.82rem}strong,output{font-weight:700}.review{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:13px max(18px,calc((100vw - 1350px)/2));background:#111925;color:#fff;position:sticky;top:0;z-index:5}.brand{display:flex;gap:10px;align-items:center;text-decoration:none;font-weight:700;white-space:nowrap}.brand b{padding:3px 7px;border:1px solid #91a5c3;color:#c9d8ef}.brand small{display:block;color:#bfcce0;font-weight:400}.jump{display:flex;align-items:center;gap:10px;font-size:.87rem}.jump select{background:#212d3e;max-width:min(280px,52vw)}.flag{color:#bfcce0;font-size:.8rem}.screen{min-height:calc(100vh - 66px);padding:clamp(22px,4.5vw,60px) max(clamp(16px,5vw,74px),calc((100vw - 1350px)/2));overflow:hidden}.screen>.subtitle,.heading p{margin-top:12px;max-width:58ch}.screen footer{margin-top:27px;padding-top:13px;border-top:1px solid currentColor;font-size:.81rem;opacity:.82;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.col{display:grid;gap:12px}.muted{opacity:.78}.mono,code,pre{font-family:Consolas,'Courier New',monospace}.table{width:100%;border-collapse:collapse;text-align:left}.table td,.table th{padding:.45rem .7rem;border-bottom:1px solid #8a8a8a50}.table th{font-size:.8rem}.active{outline:2px solid var(--accent);outline-offset:-2px}.pill{display:inline-flex;border:1px solid currentColor;border-radius:99px;padding:3px 9px;font-size:.81rem}.primary{background:var(--accent)!important;color:var(--btn,#fff)!important;border-color:transparent!important}.readout{font:700 clamp(1.35rem,3vw,2.55rem)/1.15 Consolas,monospace}.section-label{text-transform:uppercase;font-size:.78rem;letter-spacing:.12em;font-weight:750}.field{display:grid;gap:4px}.field input[type=number]{width:6.2rem}.data-empty{opacity:.64}.wave{display:block;width:100%;height:auto;overflow:visible}.wave .gridline{stroke:currentColor;opacity:.15}.wave .trace{fill:none;stroke:var(--accent);stroke-width:3;vector-effect:non-scaling-stroke}.wave .cursor{stroke:currentColor;stroke-width:1;stroke-dasharray:4 4}.wave text{fill:currentColor;font:14px Consolas,monospace}
+.pwm{background:#091428;color:#dceaff;--accent:#58efff;--btn:#071326}.scope{background:#030a16;border:1px solid #42678c;padding:clamp(10px,2vw,23px);margin-top:20px}.scope-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#9bf5ff}.scope .wave{max-height:345px}.pwm .scopebar{margin-top:12px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:15px;background:#132645;padding:16px;border-top:3px solid #3d77a9}
+@media(max-width:1050px){.gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:720px){.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.review{position:static}.flag{display:none}.counter .instrument,.bcd .worksheet,.mult .worksheet,.det .flow,.ram .memory,.spi .analyzer,.cpu .debugbody{grid-template-columns:1fr}.pwm .scopebar{grid-template-columns:1fr 1fr}.fifo .conveyor{grid-template-columns:repeat(4,minmax(0,1fr))}.fifo .stations{gap:6px}.fifo .stations section{padding:10px}.uart .frame button small{font-size:.66rem}.uart .postal{gap:6px}.spi .chip{padding:5px}.spi .wires{font-size:.72rem}.screen .table td,.screen .table th{padding:.39rem .42rem}}
+
+.review>a:last-child{font-size:.85rem}.screen details{margin-top:1rem;border-block-start:1px solid currentColor;padding-top:.7rem}.screen summary{cursor:pointer}.screen details table{margin-top:.7rem}.mult .worksheet{display:flex;flex-direction:column;max-width:780px;margin-inline:auto;gap:16px}.mult .keypad{display:flex;flex-wrap:wrap;align-items:end;gap:14px}.mult .keypad p{width:100%}.mult .paper{border-top:7px solid #b54b24}.uart .frame button small{font-size:clamp(9px,1.4vw,13px)}.spi select{background:#292e30}
+</style></head><body><header class="review"><a class="brand" href="https://github.com/Thinh-2149"><b>SV</b><span>SystemVerilog Lab</span></a><a href="https://github.com/Thinh-2149/systemverilog-pwm-generator">SystemVerilog source ↗</a></header>
+<main id="app"><section class="screen pwm"><h1>8-Bit PWM Generator</h1><p>Loading circuit data…</p></section></main>
+<script>
+'use strict';
+const id="pwm";
+let rtl=null;
+const $ = id => document.getElementById(id);
+const bin=(v,n=4)=>Number(v).toString(2).padStart(n,'0');
+const hex=(v,n=2)=>Number(v).toString(16).toUpperCase().padStart(n,'0');
+const byte=v=>v==null?'XX':'0x'+hex(v);
+const cap=(v,min,max)=>Math.max(min,Math.min(max,Math.trunc(Number(v)||0)));
+const button=(act,label,cls='',attrs='')=>'<button data-act="'+act+'" class="'+cls+'" '+attrs+'>'+label+'</button>';
+const isOn=v=>v?'aria-pressed="true"':'aria-pressed="false"';
+const range=(id,v,max,label)=>'<label class="field">'+label+' <strong>'+v+'</strong><input data-field="'+id+'" type="range" min="0" max="'+max+'" value="'+v+'"></label>';
+const num=(id,v,max,label)=>'<label class="field">'+label+'<input data-field="'+id+'" type="number" min="0" max="'+max+'" value="'+v+'"></label>';
+const selector=(id,labels,n)=>'<select data-field="'+id+'" aria-label="'+id+'">'+labels.map((l,i)=>'<option value="'+i+'" '+(i===n?'selected':'')+'>'+l+'</option>').join('')+'</select>';
+const label=(s)=>'<span class="section-label">'+s+'</span>';
+const intro=(title,note)=>'<div class="heading"><h1>'+title+'</h1><p>'+note+'</p></div>';
+const info=(s)=>'<p class="muted" role="status">'+s+'</p>';
+const trs=(rows,active=-1)=>rows.map((r,i)=>'<tr class="'+(i===active?'cursorline':'')+'">'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('');
+const table=(heads,rows,active=-1)=>'<table class="table"><thead><tr>'+heads.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+trs(rows,active)+'</tbody></table>';
+
+const app=$("app"),logic={},views={};
+function chart(rows,cursor,gridCols=8){
+ const count=rows[0][1].length,w=780,p=65,r=14,h=34+rows.length*47,dx=(w-p-r)/count;
+ let svg='<svg class="wave" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Timing diagram of '+rows.map(r=>r[0]).join(', ')+'">';
+ for(let i=0;i<=gridCols;i++){const x=p+(w-p-r)*i/gridCols;svg+='<path class="gridline" d="M'+x+' 8 V'+(h-26)+'"/>';}
+ rows.forEach(([name,bits],row)=>{
+  const y=32+row*47;
+  let d='M'+p+' '+(y-bits[0]*18);
+  bits.forEach((b,i)=>{if(i)d+=' V'+(y-b*18);d+=' H'+(p+dx*(i+1));});
+  svg+='<text x="4" y="'+y+'">'+name+'</text><path class="gridline" d="M'+p+' '+(y+8)+' H'+(w-r)+'"/><path class="trace" d="'+d+'"/>';
+ });
+ const mark=p+(cursor+.5)*dx;
+ return svg+'<path class="cursor" d="M'+mark+' 8 V'+(h-25)+'"/><text x="'+p+'" y="'+(h-5)+'">0</text><text text-anchor="end" x="'+(w-r)+'" y="'+(h-5)+'">'+(count-1)+'</text></svg>';
+}
+
+logic.pwm={init:()=>({duty:64,phase:32}),field(s,k,v){s[k]=Number(v);},act(s,a){s.duty=Number(a);}};
+views.pwm=s=>intro('8-Bit PWM Generator','Sweep the duty threshold across one 256-tick period. Move the cursor to inspect a clock tick.')+
+ '<div class="scope"><div class="scope-head"><span>CH 1 · PWM OUT</span><output>'+((100*s.duty/256).toFixed(2))+'% duty</output><span>256 ticks / period</span></div>'+
+ chart([['OUT',Array.from(rtl[s.duty],Number)]],s.phase,16)+'</div><div class="scopebar">'+range('duty',s.duty,256,'High ticks')+range('phase',s.phase,255,'Cursor tick')+
+ '<div>'+label('At cursor')+'<div class="readout">'+(rtl[s.duty][s.phase]==='1'?'HIGH':'LOW')+'</div></div></div><div class="row" style="margin-top:14px">'+[0,64,128,256].map(v=>button(v,(v/256*100)+'%','',isOn(s.duty===v))).join('')+'</div>';
+
+let state,renderVersion=0;
+function render(){renderVersion++;app.innerHTML='<section class="screen '+id+'">'+views[id](state)+'<footer><span>'+("Icarus Verilog testbench data")+'</span><a href="https://github.com/Thinh-2149/systemverilog-pwm-generator/actions">Waveform and synthesis artifacts ↗</a></footer></section>';}
+function keepFocus(key,val,selection){
+ const el=Array.from(app.querySelectorAll('[data-'+key+']')).find(x=>x.dataset[key]===val);
+ if(el&&!el.disabled){el.focus({preventScroll:true});
+  if(selection&&el.setSelectionRange)try{el.setSelectionRange(...selection);}catch(e){}
+ }
+}
+app.addEventListener('click',e=>{
+ const target=e.target.closest('button[data-act]');
+ if(!target)return;
+ logic[id].act(state,target.dataset.act);
+ render();keepFocus('act',target.dataset.act);
+});
+function change(e){
+ const target=e.target;
+ if(!target.dataset.field)return;
+ if(e.type==='input'&&target.type!=='number')return;
+ if(id==='det'&&target.dataset.field==='stream'){state.input=target.value.replace(/[^01]/g,'').slice(0,32);return;}
+ logic[id].field(state,target.dataset.field,target.value);
+ if(target.type==='number'){
+  if(e.type==='change'){const version=renderVersion;setTimeout(()=>{if(version===renderVersion)render();},150);}
+  return;
+ }
+ render();
+ if(target.type==='radio')app.querySelector('[data-field=op]:checked')?.focus({preventScroll:true});
+ else keepFocus('field',target.dataset.field);
+}
+app.addEventListener('input',change);app.addEventListener('change',change);
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.type==='number'){e.preventDefault();const key=e.target.dataset.field;render();keepFocus('field',key);}});
+
+function start(){state=logic[id].init();render();}
+
+fetch('./vectors.json').then(r=>{if(!r.ok)throw Error(r.status);return r.json();}).then(data=>{rtl=data;start();}).catch(()=>{app.innerHTML='<section class="screen '+id+'"><h1>RTL samples unavailable</h1><p>Reload the published demo to try again.</p></section>';});
 </script></body></html>
