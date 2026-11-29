@@ -1,8 +1,8 @@
-# 8-Bit PWM Generator in SystemVerilog
+# 8-Bit PWM Generator
 
 Compare the live output of a 256-tick PWM period across the full duty range.
 
-[Open the interactive demo](https://thinh-2149.github.io/systemverilog-pwm-generator/) · [View verification runs](https://github.com/Thinh-2149/systemverilog-pwm-generator/actions)
+[Open the interactive demo](https://thinh-2149.github.io/8-bit-pwm-generator/) · [View verification runs](https://github.com/Thinh-2149/8-bit-pwm-generator/actions)
 
 ## Circuit behavior
 
